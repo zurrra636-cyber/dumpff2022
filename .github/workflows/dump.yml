@@ -11,9 +11,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download dump.zip from MediaFire
+      - name: Install mediafire downloader
+        run: pip install mediafire
+
+      - name: Download dump.zip
         run: |
-          curl -L -o dump.zip "https://www.mediafire.com/file/z7y9wuwy4v2nq1u/dump.zip/file?dkey=z7y9wuwy4v2nq1u&dkey=z7y9wuwy4v2nq1u"
+          python3 -c "
+import mediafire
+from mediafire import MediaFireClient
+client = MediaFireClient()
+link = 'https://www.mediafire.com/file/z7y9wuwy4v2nq1u/dump.zip/file'
+info = client.get_file_info(link)
+print('File:', info['filename'], info['size'])
+client.download_file(link, 'dump.zip')
+"
           ls -lh dump.zip
           file dump.zip
 
