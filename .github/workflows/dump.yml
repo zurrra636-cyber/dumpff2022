@@ -14,11 +14,18 @@ jobs:
       - name: Install gdown
         run: pip install gdown
 
-      - name: Download from Google Drive
+      - name: Download dump.zip from Google Drive
         run: |
-          gdown --id 1N72sBgOZYW7Fbn8xvo7mAt8Hdatt6bpQ -O libil2cpp.so
-          gdown --id ID_METADATA -O global-metadata.dat
-          ls -lh libil2cpp.so global-metadata.dat
+          gdown --id 1N72sBgOZYW7Fbn8xvo7mAt8Hdatt6bpQ -O dump.zip
+          ls -lh dump.zip
+          file dump.zip
+
+      - name: Extract zip
+        run: |
+          mkdir -p src_files
+          unzip -o dump.zip -d src_files
+          echo "=== Isi src_files ==="
+          find src_files -type f
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v3
@@ -33,7 +40,15 @@ jobs:
 
       - name: Run Dumper
         run: |
-          dumper/Il2CppDumper libil2cpp.so global-metadata.dat output
+          LIBCPP=$(find src_files -name "libil2cpp.so" | head -n 1)
+          META=$(find src_files -name "global-metadata.dat" | head -n 1)
+          echo "libil2cpp: $LIBCPP"
+          echo "metadata: $META"
+          if [ -z "$LIBCPP" ] || [ -z "$META" ]; then
+            echo "File tidak ketemu!"
+            exit 1
+          fi
+          dumper/Il2CppDumper "$LIBCPP" "$META" output
           ls -la output
 
       - name: Upload result
