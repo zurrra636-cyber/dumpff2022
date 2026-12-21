@@ -11,20 +11,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install mediafire downloader
-        run: pip install mediafire
-
       - name: Download dump.zip
         run: |
-          python3 -c "
-import mediafire
-from mediafire import MediaFireClient
-client = MediaFireClient()
-link = 'https://www.mediafire.com/file/z7y9wuwy4v2nq1u/dump.zip/file'
-info = client.get_file_info(link)
-print('File:', info['filename'], info['size'])
-client.download_file(link, 'dump.zip')
-"
+          # Ambil halaman MediaFire pakai user-agent browser
+          curl -sL -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36" \
+            "https://www.mediafire.com/file/z7y9wuwy4v2nq1u/dump.zip/file" -o mf_page.html
+
+          # Ekstrak link direct download dari halaman
+          DIRECT=$(grep -oP 'https://download[^"]+\.zip' mf_page.html | head -n 1)
+          echo "Direct link: $DIRECT"
+
+          if [ -z "$DIRECT" ]; then
+            echo "Gagal dapat direct link! Isi halaman:"
+            head -n 50 mf_page.html
+            exit 1
+          fi
+
+          curl -L -A "Mozilla/5.0" -o dump.zip "$DIRECT"
           ls -lh dump.zip
           file dump.zip
 
@@ -32,7 +35,6 @@ client.download_file(link, 'dump.zip')
         run: |
           mkdir -p src_files
           unzip -o dump.zip -d src_files
-          echo "=== Isi src_files ==="
           find src_files -type f
 
       - name: Setup .NET
