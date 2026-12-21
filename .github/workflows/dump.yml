@@ -1,0 +1,55 @@
+name: Dump Il2Cpp FF 1.92
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download dump.zip from MediaFire
+        run: |
+          curl -L -o dump.zip "https://www.mediafire.com/file/z7y9wuwy4v2nq1u/dump.zip/file?dkey=z7y9wuwy4v2nq1u&dkey=z7y9wuwy4v2nq1u"
+          ls -lh dump.zip
+          file dump.zip
+
+      - name: Extract zip
+        run: |
+          mkdir -p src_files
+          unzip -o dump.zip -d src_files
+          echo "=== Isi src_files ==="
+          find src_files -type f
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v3
+        with:
+          dotnet-version: '6.0.x'
+
+      - name: Download Il2CppDumper
+        run: |
+          wget -q https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.40/Il2CppDumper-net6-v6.7.40.zip
+          unzip -q Il2CppDumper-net6-v6.7.40.zip -d dumper
+          chmod +x dumper/Il2CppDumper
+
+      - name: Run Dumper
+        run: |
+          LIBCPP=$(find src_files -name "libil2cpp.so" | head -n 1)
+          META=$(find src_files -name "global-metadata.dat" | head -n 1)
+          echo "libil2cpp: $LIBCPP"
+          echo "metadata: $META"
+          if [ -z "$LIBCPP" ] || [ -z "$META" ]; then
+            echo "File tidak ketemu!"
+            exit 1
+          fi
+          dumper/Il2CppDumper "$LIBCPP" "$META" output
+          ls -la output
+
+      - name: Upload result
+        uses: actions/upload-artifact@v4
+        with:
+          name: dump-result
+          path: output/
