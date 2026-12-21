@@ -11,31 +11,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download dump.zip
+      - name: Install gdown
+        run: pip install gdown
+
+      - name: Download from Google Drive
         run: |
-          # Ambil halaman MediaFire pakai user-agent browser
-          curl -sL -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36" \
-            "https://www.mediafire.com/file/z7y9wuwy4v2nq1u/dump.zip/file" -o mf_page.html
-
-          # Ekstrak link direct download dari halaman
-          DIRECT=$(grep -oP 'https://download[^"]+\.zip' mf_page.html | head -n 1)
-          echo "Direct link: $DIRECT"
-
-          if [ -z "$DIRECT" ]; then
-            echo "Gagal dapat direct link! Isi halaman:"
-            head -n 50 mf_page.html
-            exit 1
-          fi
-
-          curl -L -A "Mozilla/5.0" -o dump.zip "$DIRECT"
-          ls -lh dump.zip
-          file dump.zip
-
-      - name: Extract zip
-        run: |
-          mkdir -p src_files
-          unzip -o dump.zip -d src_files
-          find src_files -type f
+          gdown --id 1N72sBgOZYW7Fbn8xvo7mAt8Hdatt6bpQ -O libil2cpp.so
+          gdown --id ID_METADATA -O global-metadata.dat
+          ls -lh libil2cpp.so global-metadata.dat
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v3
@@ -50,15 +33,7 @@ jobs:
 
       - name: Run Dumper
         run: |
-          LIBCPP=$(find src_files -name "libil2cpp.so" | head -n 1)
-          META=$(find src_files -name "global-metadata.dat" | head -n 1)
-          echo "libil2cpp: $LIBCPP"
-          echo "metadata: $META"
-          if [ -z "$LIBCPP" ] || [ -z "$META" ]; then
-            echo "File tidak ketemu!"
-            exit 1
-          fi
-          dumper/Il2CppDumper "$LIBCPP" "$META" output
+          dumper/Il2CppDumper libil2cpp.so global-metadata.dat output
           ls -la output
 
       - name: Upload result
