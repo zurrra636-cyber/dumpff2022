@@ -11,16 +11,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install gdown
-        run: pip install gdown
-
       - name: Download dump.zip
         run: |
           FILE_ID="1N72sBgOZYW7Fbn8xvo7mAt8Hdatt6bpQ"
-          echo "Mencoba gdown --fuzzy..."
-          gdown --fuzzy "https://drive.google.com/uc?id=${FILE_ID}&export=download" -O dump.zip || \
-          curl -L -c cookies.txt "https://drive.google.com/uc?export=download&id=${FILE_ID}" -o dump.zip
-
+          curl -L -c /tmp/cookies.txt "https://drive.google.com/uc?export=download&id=${FILE_ID}" -o page.html
+          CONFIRM=$(grep -oP 'confirm=\K[0-9A-Za-z_-]+' page.html | head -n 1)
+          echo "Confirm token: $CONFIRM"
+          curl -L -b /tmp/cookies.txt "https://drive.usercontent.google.com/download?id=${FILE_ID}&export=download&confirm=${CONFIRM}" -o dump.zip
           ls -lh dump.zip
           file dump.zip
 
@@ -28,7 +25,6 @@ jobs:
         run: |
           mkdir -p src_files
           unzip -o dump.zip -d src_files
-          echo "=== Isi src_files ==="
           find src_files -type f
 
       - name: Setup .NET
