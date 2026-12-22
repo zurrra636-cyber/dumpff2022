@@ -16,7 +16,6 @@ jobs:
           FILE_ID="1N72sBgOZYW7Fbn8xvo7mAt8Hdatt6bpQ"
           curl -L -c /tmp/cookies.txt "https://drive.google.com/uc?export=download&id=${FILE_ID}" -o page.html
           CONFIRM=$(grep -oP 'confirm=\K[0-9A-Za-z_-]+' page.html | head -n 1)
-          echo "Confirm token: $CONFIRM"
           curl -L -b /tmp/cookies.txt "https://drive.usercontent.google.com/download?id=${FILE_ID}&export=download&confirm=${CONFIRM}" -o dump.zip
           ls -lh dump.zip
           file dump.zip
@@ -25,6 +24,7 @@ jobs:
         run: |
           mkdir -p src_files
           unzip -o dump.zip -d src_files
+          echo "=== Isi src_files ==="
           find src_files -type f
 
       - name: Setup .NET
@@ -34,9 +34,18 @@ jobs:
 
       - name: Download Il2CppDumper
         run: |
-          wget -q https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.40/Il2CppDumper-net6-v6.7.40.zip
-          unzip -q Il2CppDumper-net6-v6.7.40.zip -d dumper
-          chmod +x dumper/Il2CppDumper
+          wget -q https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.40/Il2CppDumper-net6-v6.7.40.zip -O il2cppdumper.zip
+          ls -lh il2cppdumper.zip
+          mkdir -p dumper
+          unzip -o il2cppdumper.zip -d dumper
+          echo "=== Isi dumper ==="
+          ls -laR dumper | head -n 50
+          # Auto-detect executable & chmod
+          find dumper -type f -exec chmod +x {} \;
+          # Simpan path executable ke env
+          EXEC=$(find dumper -type f \( -name "Il2CppDumper" -o -name "Il2CppDumper.exe" -o -name "Il2CppDumper.dll" \) | head -n 1)
+          echo "EXEC=$EXEC"
+          echo "EXEC_PATH=$EXEC" >> $GITHUB_ENV
 
       - name: Run Dumper
         run: |
@@ -48,7 +57,12 @@ jobs:
             echo "File tidak ketemu!"
             exit 1
           fi
-          dumper/Il2CppDumper "$LIBCPP" "$META" output
+          # Jalankan via dotnet kalau .dll, atau langsung kalau native
+          if [[ "$EXEC_PATH" == *.dll ]]; then
+            dotnet "$EXEC_PATH" "$LIBCPP" "$META" output
+          else
+            "$EXEC_PATH" "$LIBCPP" "$META" output
+          fi
           ls -la output
 
       - name: Upload result
