@@ -14,9 +14,13 @@ jobs:
       - name: Install gdown
         run: pip install gdown
 
-      - name: Download dump.zip from Google Drive
+      - name: Download dump.zip
         run: |
-          gdown "https://drive.google.com/uc?id=1N72sBgOZYW7Fbn8xvo7mAt8Hdatt6bpQ" -O dump.zip
+          FILE_ID="1N72sBgOZYW7Fbn8xvo7mAt8Hdatt6bpQ"
+          echo "Mencoba gdown --fuzzy..."
+          gdown --fuzzy "https://drive.google.com/uc?id=${FILE_ID}&export=download" -O dump.zip || \
+          curl -L -c cookies.txt "https://drive.google.com/uc?export=download&id=${FILE_ID}" -o dump.zip
+
           ls -lh dump.zip
           file dump.zip
 
